@@ -1,6 +1,8 @@
 package dns 
 
 import (
+	"crypto/rand"
+	"math/big"
 	"fmt"
 	"net"
 	"golang.org/x/net/dns/dnsmessage"
@@ -12,6 +14,48 @@ return fmt.Errorf("Not Implemented Yet")
 }
 
 func outgoingDnsQuery(servers []net.IP, question dnsmessage.Question) (*dnsmessage.Parser, *dnsmessage.Header,error){
-fmt.Printf("New Outgoing DNS Query for %s, servers: %+v\n", question.Name.String(),servers)
-return nil,nil,nil
+	fmt.Printf("New Outgoing DNS Query for %s, servers: %+v\n", question.Name.String(),servers)
+	max := ^uint16(0)
+	randomNumber, err := rand.Int(rand.Reader, big.NewInt(int64(max)))
+	if err != nil {
+		return nil,nil,err
+	}
+	message := dnsmessage.Message{
+		Header: dnsmessage.Header{
+		ID:	uint16(randomNumber.Int64()),
+		Response: false,
+		Opcode: dnsmessage.OpCode(0),
+		},
+		Questions: []dnsmessage.Question{question},
+	}
+	buf, err := message.Pack()
+	if err != nil {
+		return nil,nil,err
+	}
+	var conn net.Conn
+	for _, server := range servers {
+		conn,err :=	net.Dial("udp",server.String() + ":53")
+		if err == nil {
+		break
+		}
+	}
+	if conn == nil {
+		return fmt.Errorf("Failed to make connection to Servers Available %s\n", err)
+	}
+
+	_,err := conn.Write(buf)
+	if err != nil {
+		return nil,nil,err
+	}
+	answer := make([]byte, 512)
+	n, err := bufio.NewReader(conn).Read(answer)
+	if err != nil {
+		return nil,nil,err
+	}
+	conn.Close()
+	dnsmessage.Parser
+
+
+
+	return nil,nil,nil
 }
