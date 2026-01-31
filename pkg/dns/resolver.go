@@ -24,6 +24,16 @@ func handlePacket(pc net.PacketConn, addr net.Addr, buf []byte) error{
 	if err != nil {
 		return err
 	}
+	response.Header.ID = header.ID
+	responseBuffer, err := response.Pack()
+	if err != nil {
+		return err
+	}
+	_,err = pc.WriteTo(responseBuffer,addr)
+	if err != nil {
+		return err
+	}
+	return nil
 
 }
 
@@ -103,3 +113,4 @@ func getRootServers() []net.IP{
 		rootServers = append(rootServers,net.ParseIP(rootServer))
 	}
 	return rootServers
+}
